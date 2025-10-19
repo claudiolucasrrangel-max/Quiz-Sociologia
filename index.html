@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz de Sociologia - Mundo do Trabalho</title>
+    <!-- Carregando Tailwind CSS para estilização rápida e responsiva -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuração de fontes e cores personalizadas do Tailwind -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'primary-blue': '#1a00ff',
+                        'secondary-red': '#ff3d00',
+                        'button-bg': '#cc0000',
+                        'button-hover': '#ff0000',
+                        'button-shadow': 'rgba(0, 0, 0, 0.4)',
+                        'dark-blue': '#00008b',
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Estilos personalizados para o visual do quiz show */
+        .quiz-title-shadow {
+            text-shadow: 0 0 10px #000, 0 0 5px #000;
+        }
+
+        .answer-button {
+            /* Fundo gradiente para o visual "botão brilhante" */
+            background: linear-gradient(180deg, #ff6666 0%, #cc0000 100%);
+            box-shadow: 0 4px 0 #800000, 0 6px 15px rgba(0, 0, 0, 0.6);
+            transition: all 0.1s ease;
+        }
+
+        .answer-button:hover:not(.disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 0 #800000, 0 8px 20px rgba(0, 0, 0, 0.8);
+        }
+
+        .answer-button.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none; /* Desabilita cliques */
+            text-decoration: line-through; /* Indica que foi eliminada */
+        }
+
+        .answer-button.correct {
+            background: linear-gradient(180deg, #66ff66 0%, #00cc00 100%);
+            box-shadow: 0 4px 0 #008000, 0 6px 15px rgba(0, 0, 0, 0.6);
+            animation: pulse-green 0.5s infinite alternate;
+        }
+
+        .answer-button.incorrect {
+            background: linear-gradient(180deg, #ff9966 0%, #ff4500 100%);
+            box-shadow: 0 4px 0 #b33000, 0 6px 15px rgba(0, 0, 0, 0.6);
+            animation: shake 0.5s;
+        }
+
+        /* Animações de feedback */
+        @keyframes pulse-green {
+            from { box-shadow: 0 4px 0 #008000, 0 0 15px #00ff00; }
+            to { box-shadow: 0 4px 0 #008000, 0 0 25px #00ff00; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-5px); }
+            40%, 80% { transform: translateX(5px); }
+        }
+
+        /* Estilo para o relógio/timer */
+        .timer-box {
+            border: 4px solid white;
+            padding: 1rem;
+            border-radius: 12px;
+            background-color: #00008b; /* Darker blue background */
+            box-shadow: 0 0 15px rgba(255, 255, 0, 0.5);
+        }
+
+        /* Estilo da Seção de Ajuda (imita o jogo) */
+        .help-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0.5rem;
+            cursor: pointer;
+            transition: transform 0.1s;
+            /* Garantir que todos os itens de ajuda tenham o mesmo tamanho */
+            flex: 1 1 30%; /* Permite crescimento flexível e base 30% */
+            min-width: 80px; /* Garante que não fiquem pequenos demais */
+            position: relative; /* Para posicionar o overlay de inatividade */
+        }
+        .help-item:hover:not(.used) {
+            transform: scale(1.05);
+        }
+        .help-item.used {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* NOVO ESTILO para o X de inatividade */
+        .help-item.used::after {
+            content: 'X';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 72px; /* Grande para ser visível */
+            font-weight: extrabold;
+            color: #ff0000; /* Vermelho forte */
+            background-color: rgba(0, 0, 0, 0.3);
+            z-index: 10;
+        }
+
+        .help-icon {
+            width: 48px;
+            height: 48px;
+            background-color: white;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: black;
+            font-weight: bold;
+        }
+        .help-label {
+            margin-top: 0.25rem;
+            font-size: 0.875rem; /* sm */
+            font-weight: bold;
+            text-shadow: 0 0 5px #000;
+        }
+        .arrow-button {
+            background-color: #00ff00; /* Green */
+            color: #0000ff; /* Blue */
+            font-weight: bold;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+            margin-top: 0.5rem;
+            width: 100%; /* Ocupa a largura total do item */
+            text-align: center;
+        }
+        .arrow-red {
+             background-color: #ff0000; /* Red */
+             color: white;
+        }
+
+        /* Estilos do Modal de Cartas */
+        .card-container {
+            perspective: 1000px;
+        }
+        .card {
+            width: 100px;
+            height: 150px;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            cursor: pointer;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
+        }
+        /* Ajuste: Carta começa virada (face de trás visível) */
+        .card.selected { 
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            border: 5px solid white;
+        }
+        .card-back {
+            background-color: #00008b; /* Blue back */
+            color: white;
+            /* Texto da carta virada (face de trás) */
+            font-size: 60px; 
+        }
+        .card-front-eliminar {
+            background-color: #ffcc00; /* Yellow */
+            color: black;
+        }
+        .card-front-x {
+            background-color: #ff3333; /* Red */
+            color: white;
+        }
+        .card-front-text {
+            transform: rotateY(180deg);
+        }
+        
+        /* Estilos da barra de votação */
+        .vote-bar-container {
+            height: 30px;
+            background-color: #4b5563; /* Gray */
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 5px;
+        }
+        .vote-bar {
+            height: 100%;
+            transition: width 0.5s ease-out;
+            background-color: #fcd34d; /* Yellow */
+        }
+        
+        /* Estilos dos Convidados */
+        .guest-card {
+            background-color: #1f2937; /* Dark gray */
+            border: 2px solid #fcd34d; /* Yellow border */
+            border-radius: 8px;
+            padding: 10px;
+            text-align: center;
+        }
+        .guest-avatar {
+            font-size: 40px; /* Grande para os emojis */
+            margin-bottom: 5px;
+        }
+        .guest-opinion {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffffff;
+            background-color: #cc0000; /* Red plate */
+            border-radius: 4px;
+            padding: 2px 8px;
+            margin-top: 5px;
+        }
+
+        /* Estilo do Toggle Switch - Mantido apenas para evitar quebras em outros locais, mas removido do layout */
+        .toggle-switch input {
+            display: none;
+        }
+        .slider {
+            cursor: pointer;
+            width: 50px;
+            height: 24px;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+            position: relative;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: #4CAF50; /* Green when checked */
+        }
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+        
+        /* Estilo para a imagem dos pensadores (removido do modal, agora é fundo) */
+        .sociology-image-container {
+            margin-bottom: 2rem;
+            /* Garante que o fundo preto da imagem se misture */
+            background-color: #333; 
+            border-radius: 8px;
+        }
+
+        .sociology-image {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 8px;
+        }
+
+        /* Estilo para o novo fundo da tela inicial */
+        .start-screen-background {
+            /* Usando a imagem enviada como background */
+            background-image: url('https://storage.googleapis.com/gemini-prod-image-bucket/Gemini_Generated_Image_9ossap9ossap9oss.jpg-91214e58-95f2-426e-b8be-69585ce14bcc');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            
+            /* Sombra suave para o botão */
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.5); 
+        }
+    </style>
+</head>
+
+<body class="bg-primary-blue min-h-screen flex flex-col items-center justify-center p-4 font-sans">
+
+    <!-- Modal de INÍCIO (Tela de Boas-Vindas) -->
+    <!-- MUDANÇA: Aplica a imagem de fundo aqui -->
+    <div id="start-modal" class="fixed inset-0 start-screen-background z-50 flex items-center justify-center p-4">
+        <div class="p-12 text-center max-w-lg w-full">
+            
+            <!-- Os títulos e imagem da versão anterior foram removidos, pois agora estão na imagem de fundo. -->
+            
+            <button onclick="startGame()" class="bg-green-600 text-white text-3xl font-bold py-4 px-12 rounded-lg shadow-xl hover:bg-green-700 transition transform hover:scale-105 mt-[30vh]">
+                Iniciar Quiz
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAIS DE AJUDA E PAUSA (Mantidos) -->
+    <!-- Modal de Pausa/Parar (Inicialmente oculto) -->
+    <div id="pause-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4" onclick="togglePause(false)">
+        <div class="bg-white p-8 rounded-lg shadow-2xl text-center max-w-sm w-full" onclick="event.stopPropagation()">
+            <h3 class="text-3xl font-bold text-primary-blue mb-4">Quiz Pausado</h3>
+            <p class="text-gray-700 mb-6">Deseja continuar ou encerrar a rodada?</p>
+            <div class="flex flex-col space-y-4">
+                <button onclick="togglePause(false)" class="bg-green-500 text-white text-xl font-bold py-3 rounded-lg shadow-md hover:bg-green-600 transition">
+                    Continuar Jogando
+                </button>
+                <button onclick="showFinalScore()" class="bg-red-500 text-white text-xl font-bold py-3 rounded-lg shadow-md hover:bg-red-600 transition">
+                    Encerrar Rodada
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Cartas -->
+    <div id="cards-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-lg shadow-2xl text-center max-w-2xl w-full" onclick="event.stopPropagation()">
+            <h3 class="text-3xl font-bold text-primary-blue mb-4">Escolha a sua Carta!</h3>
+            <p id="card-modal-instruction" class="text-gray-700 mb-6">Selecione uma das 4 cartas viradas.</p>
+            
+            <!-- Container das Cartas -->
+            <div id="card-selection-container" class="flex justify-center gap-6 flex-wrap">
+                <!-- As cartas serão injetadas aqui pelo JS -->
+            </div>
+            
+            <!-- Botão de Fechar (oculto até a carta ser escolhida) -->
+            <button id="close-card-modal-button" onclick="closeCardsModal()" class="mt-8 bg-gray-500 text-white text-xl font-bold py-3 px-6 rounded-lg shadow-md hover:bg-gray-600 transition hidden">
+                Fechar
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal de Placas/Votação -->
+    <div id="plates-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-lg shadow-2xl text-center max-w-md w-full" onclick="event.stopPropagation()">
+            <h3 class="text-3xl font-bold text-primary-blue mb-6">Resultado das Placas (10 Consultores)</h3>
+            <div id="plates-results" class="flex flex-col gap-3">
+                <!-- Resultados da votação serão injetados aqui -->
+            </div>
+            <button onclick="closePlatesModal()" class="mt-8 bg-red-600 text-white text-xl font-bold py-3 px-6 rounded-lg shadow-md hover:bg-red-700 transition">
+                Voltar ao Jogo
+            </button>
+        </div>
+    </div>
+
+    <!-- Novo Modal de Convidados -->
+    <div id="guests-modal" class="hidden fixed inset-0 bg-black bg-opacity-75 z-50 flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-lg shadow-2xl text-center max-w-xl w-full" onclick="event.stopPropagation()">
+            <h3 class="text-3xl font-bold text-primary-blue mb-6">Opinião dos Convidados</h3>
+            <div id="guests-results" class="flex justify-around gap-4 text-gray-800">
+                <!-- Cartões dos convidados serão injetados aqui -->
+            </div>
+            <p class="text-gray-700 mt-6">Use as opiniões com sabedoria, nem sempre a maioria está certa!</p>
+            <button onclick="closeGuestsModal()" class="mt-8 bg-red-600 text-white text-xl font-bold py-3 px-6 rounded-lg shadow-md hover:bg-red-700 transition">
+                Voltar ao Jogo
+            </button>
+        </div>
+    </div>
+    <!-- FIM MODAIS -->
+
+    <!-- Título Principal do Quiz (Somente uma linha) -->
+    <h1 class="text-4xl md:text-5xl lg:text-6xl text-white font-extrabold mb-8 uppercase text-center quiz-title-shadow">
+        Quiz de Sociologia
+    </h1>
+    
+    <!-- Conteúdo Principal do Quiz (Oculto até o início) -->
+    <div id="quiz-content" class="hidden w-full max-w-6xl flex flex-col lg:flex-row gap-6">
+
+        <!-- Coluna da Pergunta e Respostas (Painel Principal) -->
+        <div class="flex-grow lg:w-3/4 bg-primary-blue border-4 border-yellow-400 rounded-xl shadow-2xl p-4 md:p-6">
+            
+            <!-- Caixa da Pergunta (Estilo Retangular Vermelho) -->
+            <div class="flex justify-between items-start mb-6">
+                <div id="question-box" class="bg-secondary-red text-white text-xl md:text-2xl font-bold p-4 md:p-6 rounded-lg shadow-inner border-2 border-white flex-grow">
+                    <!-- Conteúdo da pergunta será injetado aqui -->
+                </div>
+                <!-- O botão de Narração manual foi removido -->
+            </div>
+
+
+            <!-- Botões de Resposta (Grid Responsivo para 5 opções) -->
+            <div id="answer-options" class="grid grid-cols-1 gap-4">
+                <!-- Botões serão injetados aqui (A, B, C, D, E) -->
+            </div>
+            
+            <!-- Área de Feedback -->
+            <div id="feedback" class="mt-6 text-center text-3xl font-extrabold text-white min-h-[40px] quiz-title-shadow">
+                <!-- Feedback (Certo/Errado) será exibido aqui -->
+            </div>
+
+            <!-- Botões de Ação Final (Próxima e Jogar Novamente) -->
+            <div class="flex justify-center mt-6 space-x-4">
+                 <button id="next-button" class="bg-yellow-500 text-primary-blue text-2xl font-bold py-3 px-8 rounded-lg shadow-xl hover:bg-yellow-400 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    Próxima Pergunta
+                </button>
+                <button id="restart-button" onclick="restartGame()" class="bg-green-500 text-white text-2xl font-bold py-3 px-8 rounded-lg shadow-xl hover:bg-green-600 hidden">
+                    Jogar Novamente
+                </button>
+            </div>
+        </div>
+
+        <!-- Coluna de Ajuda e Placar (Painel Lateral) -->
+        <div class="lg:w-1/4 flex flex-col space-y-4">
+            
+            <!-- Botão de Ação Principal (Parar/Pausar) -->
+            <button id="pause-button" onclick="togglePause(true)" class="bg-red-600 text-white text-center text-3xl font-extrabold p-3 rounded-lg shadow-xl cursor-pointer hover:bg-red-700 uppercase">
+                Parar
+            </button>
+
+            <!-- O toggle switch de voz foi removido -->
+
+            <!-- Relógio/Timer -->
+            <div class="timer-box text-center">
+                <p class="text-xl font-bold text-yellow-400 mb-1">Tempo Restante</p>
+                <p id="timer-display" class="text-6xl font-extrabold text-white">60</p>
+            </div>
+
+            <!-- Painel de DICAS DINÂMICO (Substitui o painel de Ajuda) -->
+            <div class="bg-dark-blue border-4 border-yellow-400 rounded-xl shadow-2xl p-3 text-white text-center flex flex-col space-y-4">
+                
+                <!-- Dicas com Ícones e Botões de Pular (Tudo no mesmo tamanho) -->
+                <div class="flex justify-between items-start gap-1">
+                    
+                    <!-- Cartas/Eliminação Variável -->
+                    <div id="card-help-item" onclick="openCardsModal()" class="help-item bg-primary-blue border border-yellow-400 rounded-lg p-1">
+                        <div class="help-icon bg-yellow-300 text-primary-blue">
+                             <!-- Ícone de Cartas Simples (Placeholder) -->
+                             <span class="text-4xl">🂡</span>
+                        </div>
+                        <span class="help-label text-yellow-300">Cartas</span>
+                        <button class="arrow-button bg-gray-400 text-white flex justify-center items-center text-sm">
+                            Usar
+                            <svg class="w-4 h-4 ml-1" fill="currentColor" viewBox="0 0 20 20"><path d="M10.293 15.293a1 1 0 01-1.414-1.414L13.586 10l-4.707-4.707a1 1 0 011.414-1.414l5.5 5.5a1 1 0 010 1.414l-5.5 5.5z" clip-rule="evenodd" fill-rule="evenodd"></path><path d="M4.293 15.293a1 1 0 01-1.414-1.414L8.586 10 3.293 4.707a1 1 0 011.414-1.414l5.5 5.5a1 1 0 010 1.414l-5.5 5.5z" clip-rule="evenodd" fill-rule="evenodd"></path></svg>
+                        </button>
+                    </div>
+
+                    <!-- Placas/Votação -->
+                    <div id="plates-help-item" onclick="openPlatesModal()" class="help-item bg-primary-blue border border-yellow-400 rounded-lg p-1">
+                        <div class="help-icon bg-secondary-red text-white">
+                            <!-- Ícone de Placas (Placeholder) -->
+                            <span class="text-3xl">4<sub class="text-lg">3</sub></span>
+                        </div>
+                        <span class="help-label text-yellow-300">Placas</span>
+                        <button class="arrow-button bg-green-500 text-white flex justify-center items-center text-sm">
+                            Usar
+                            <svg class="w-4 h-4 ml-1" fill="currentColor" viewBox="0 0 20 20"><path d="M10.293 15.293a1 1 0 01-1.414-1.414L13.586 10l-4.707-4.707a1 1 0 011.414-1.414l5.5 5.5a1 1 0 010 1.414l-5.5 5.5z" clip-rule="evenodd" fill-rule="evenodd"></path></svg>
+                        </button>
+                    </div>
+
+                    <!-- Convidados/Opinião -->
+                    <div id="guests-help-item" onclick="openGuestsModal()" class="help-item bg-primary-blue border border-yellow-400 rounded-lg p-1">
+                        <div class="help-icon bg-yellow-500 text-primary-blue">
+                             <!-- Ícone de Convidados (Placeholder) -->
+                             <span class="text-3xl">👨‍👩‍👦</span>
+                        </div>
+                        <span class="help-label text-yellow-300">Convidados</span>
+                        <button class="arrow-button arrow-red flex justify-center items-center text-sm">
+                            Usar
+                            <svg class="w-4 h-4 ml-1" fill="currentColor" viewBox="0 0 20 20"><path d="M10.293 15.293a1 1 0 01-1.414-1.414L13.586 10l-4.707-4.707a1 1 0 011.414-1.414l5.5 5.5a1 1 0 010 1.414l-5.5 5.5z" clip-rule="evenodd" fill-rule="evenodd"></path></svg>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Botões de Pontuação de Jogo/Aposta (AJUSTADOS DINAMICAMENTE) -->
+                <div class="flex justify-between gap-1">
+                    <button id="wrong-bet-button" class="flex-1 bg-yellow-500 text-black text-xs font-bold py-2 px-1 rounded-lg shadow-md hover:bg-yellow-400">
+                        0<br/>Errado
+                    </button>
+                    <button id="stop-bet-button" class="flex-1 bg-yellow-500 text-black text-xs font-bold py-2 px-1 rounded-lg shadow-md hover:bg-yellow-400">
+                        0<br/>Parar
+                    </button>
+                    <button id="correct-bet-button" class="flex-1 bg-yellow-500 text-black text-xs font-bold py-2 px-1 rounded-lg shadow-md hover:bg-yellow-400">
+                        1 MIL<br/>Acertar
+                    </button>
+                </div>
+
+                <!-- Pontuação Atual Reintroduzida com NÍVEL DE ACERTOS -->
+                <div class="mt-4 border-t pt-4 border-yellow-400">
+                    <p class="text-xl font-bold">Pontuação Atual:</p>
+                    <p id="score-display" class="text-4xl text-yellow-400 font-extrabold">INÍCIO</p>
+                    <p class="text-sm text-white mt-1">Acertos Consecutivos: <span id="current-level-display" class="font-bold text-yellow-400">0</span></p>
+                    <p class="text-sm text-white mt-1">Próximo Acerto Vale: <span id="next-prize">1 MIL</span></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variáveis globais para a API Key e URL
+        const apiKey = ""; 
+        const ttsApiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+
+        // Tabela de Pontos (Valores em centavos, para fácil indexação) e seus rótulos
+        const PRIZE_TABLE = [
+            { value: 100000, label: "1 MIL" },
+            { value: 200000, label: "2 MIL" },
+            { value: 300000, label: "3 MIL" },
+            { value: 400000, label: "4 MIL" },
+            { value: 500000, label: "5 MIL" },
+            { value: 1000000, label: "10 MIL" },
+            { value: 2000000, label: "20 MIL" },
+            { value: 3000000, label: "30 MIL" },
+            { value: 4000000, label: "40 MIL" },
+            { value: 5000000, label: "50 MIL" },
+            { value: 10000000, label: "100 MIL" },
+            { value: 20000000, label: "200 MIL" },
+            { value: 30000000, label: "300 MIL" },
+            { value: 40000000, label: "400 MIL" },
+            { value: 50000000, label: "500 MIL" },
+            { value: 100000000, label: "1 MILHÃO" }
+        ];
+
+        // Array de objetos contendo as perguntas do Quiz
+        const quizData = [
+            {
+                // PERGUNTA 1 (Antiga 1 e 21 combinadas com nova opção E)
+                question: "(Enem 2019) Crises no capitalismo forçam racionalização, expandindo a capacidade produtiva. A condição para a inclusão dos trabalhadores nesse novo processo produtivo é a:",
+                options: [
+                    "Associação sindical.",
+                    "Participação eleitoral.",
+                    "Migração internacional.",
+                    "Qualificação profissional.", // Resposta Correta
+                    "Regulamentação funcional." // Nova Opção E
+                ],
+                correctAnswerIndex: 3
+            },
+            {
+                // PERGUNTA 3 (Antiga 3)
+                question: "(Enem PPL 2018) O trabalho doméstico, historicamente desvalorizado, foi objeto de legislação recente. O enfrentamento desse problema resultou na:",
+                options: [
+                    "Criação de novos ofícios.",
+                    "Ampliação de direitos sociais.", // Resposta Correta
+                    "Redução da desigualdade de gênero.",
+                    "Fragilização da representação sindical.",
+                    "Erradicação da atividade informal."
+                ],
+                correctAnswerIndex: 1
+            },
+            {
+                // PERGUNTA 5 (Antiga 5)
+                question: "(Enem PPL 2016) O produto se opõe ao trabalhador como um 'ser estranho' à medida que ele produz mais riqueza. A relação entre trabalho e capitalismo é:",
+                options: [
+                    "Baseada na desvalorização do trabalho especializado.",
+                    "Fundada no crescimento proporcional entre trabalhadores e produção.",
+                    "Estruturada na distribuição equânime de renda.",
+                    "Instaurada a partir do fortalecimento da luta de classes.",
+                    "Derivada do aumento da riqueza e da ampliação da exploração do trabalhador." // Resposta Correta
+                ],
+                correctAnswerIndex: 4
+            },
+            {
+                // PERGUNTA 8 (Antiga 8)
+                question: "(Enem 2014) O alto uso de redes sociais para contratação reflete uma forma de inserção no mundo do trabalho que é:",
+                options: [
+                    "Resultado das transformações ocorridas a partir de processos tecnológicos inovadores, como o advento da internet.", // Resposta Correta
+                    "Fruto da mudança do processo de seleção tradicional.",
+                    "Decorrente da urgência de ocupação das vagas disponíveis.",
+                    "Produto da expansão de postos de trabalho.",
+                    "Compatível com o perfil profissional atual."
+                ],
+                correctAnswerIndex: 0
+            },
+            {
+                // PERGUNTA 9 (Antiga 9)
+                question: "(Enem 2012) O Fordismo, modelo produtivo do início do século XX, baseava sua organização fabril na:",
+                options: [
+                    "Autonomia do produtor direto.",
+                    "Adoção da divisão sexual do trabalho.",
+                    "Exploração do trabalho repetitivo.", // Resposta Correta
+                    "Utilização de empregados qualificados.",
+                    "Incentivo à criatividade."
+                ],
+                correctAnswerIndex: 2
+            },
+            {
+                // PERGUNTA 11 (Antiga 11 e 17 combinadas)
+                question: "(Enem 2019) Estratégias territoriais de comunidades quilombolas (feira, artesanato, restaurante) para se relacionarem com o entorno visam garantir a:",
+                options: [
+                    "Perdão de dívidas fiscais.",
+                    "Reserva de mercado local.",
+                    "Inserção econômica regional.", // Resposta Correta
+                    "Protecionismo comercial tarifário.",
+                    "Benefícios assistenciais públicos."
+                ],
+                correctAnswerIndex: 2
+            },
+            {
+                // PERGUNTA 13 (Antiga 13)
+                question: "(Enem 2019) A Declaração Universal dos Direitos Humanos (1948) introduziu uma nova concepção nas relações internacionais ao possibilitar a:",
+                options: [
+                    "Superação da soberania estatal.",
+                    "Defesa dos grupos vulneráveis.", // Resposta Correta
+                    "Redução da truculência belicista.",
+                    "Impunidade dos atos criminosos.",
+                    "Inibição dos choques civilizacionais."
+                ],
+                correctAnswerIndex: 1
+            },
+            {
+                // PERGUNTA 21 (Antiga 26)
+                question: "(Enem 2017) O avanço tecnológico permite o 'alto desenho do perfil de interesses do usuário' e o uso da oferta como 'isca consumista'. Isso está associado à:",
+                options: [
+                    "Atuação dos consumidores como fiscalizadores.",
+                    "Exigência de consumidores conscientes.",
+                    "Relação direta entre fabricantes e consumidores.",
+                    "Individualização das mensagens publicitárias.", // Resposta Correta
+                    "Manutenção das preferências de consumo."
+                ],
+                correctAnswerIndex: 3
+            },
+            {
+                // PERGUNTA 26 (Antiga 27)
+                question: "(Enem 2019) O SUS é uma política 'para todos' que fortalece a cidadania e contribui para reduzir desigualdades. Duas características centrais dessa política pública são:",
+                options: [
+                    "Paternalismo e filantropia.",
+                    "Liberalismo e meritocracia.",
+                    "Universalismo e igualitarismo.", // Resposta Correta
+                    "Nacionalismo e individualismo.",
+                    "Revolucionarismo e coparticipação."
+                ],
+                correctAnswerIndex: 2
+            },
+            {
+                // PERGUNTA 27 (Antiga 28)
+                question: "(Enem PPL 2019) Em Atenas, para deliberações políticas, 'toleram que qualquer um fale'. A atuação política dos cidadãos atenienses tinha como característica fundamental a:",
+                options: [
+                    "Dedicação altruísta em ações coletivas.",
+                    "Participação direta em fóruns decisórios.", // Resposta Correta
+                    "Ativismo humanista em debates públicos.",
+                    "Discurso formalista em espaços acadêmicos.",
+                    "Representação igualitária em instâncias parlamentares."
+                ],
+                correctAnswerIndex: 1
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0; // Pontuação acumulada em centavos (cêntimos)
+        let currentLevel = 0; // Índice atual na PRIZE_TABLE (0 a 15) -> Representa o número de acertos
+        const totalQuestions = quizData.length;
+        let timer;
+        // MUDANÇA: Tempo inicial para 60 segundos
+        const INITIAL_TIME = 60;
+        let timeLeft = INITIAL_TIME;
+        let isPaused = false;
+        let isNarrating = false;
+        
+        // VARIÁVEIS GLOBAIS DE USO ÚNICO POR JOGO (NÃO RESETADAS)
+        let cardsUsed = false; 
+        let platesUsed = false; 
+        let guestsUsed = false; 
+
+        // Mapeamento dos índices para as letras das opções
+        const optionLetters = ['A', 'B', 'C', 'D', 'E'];
+
+        // Elementos do DOM
+        const startModal = document.getElementById('start-modal'); // NOVO
+        const quizContent = document.getElementById('quiz-content'); // NOVO
+        const questionBox = document.getElementById('question-box');
+        const answerOptionsContainer = document.getElementById('answer-options');
+        const feedbackElement = document.getElementById('feedback');
+        const nextButton = document.getElementById('next-button');
+        const restartButton = document.getElementById('restart-button'); 
+        const timerDisplay = document.getElementById('timer-display');
+        const pauseModal = document.getElementById('pause-modal');
+        const scoreDisplay = document.getElementById('score-display');
+        const nextPrizeDisplay = document.getElementById('next-prize'); 
+        const currentLevelDisplay = document.getElementById('current-level-display'); 
+        // REMOVIDO: narrateButton, voiceToggleInput
+        const cardsModal = document.getElementById('cards-modal');
+        const cardSelectionContainer = document.getElementById('card-selection-container');
+        const cardHelpItem = document.getElementById('card-help-item');
+        const platesHelpItem = document.getElementById('plates-help-item'); 
+        const guestsHelpItem = document.getElementById('guests-help-item'); 
+        const platesModal = document.getElementById('plates-modal'); 
+        const platesResultsContainer = document.getElementById('plates-results'); 
+        const guestsModal = document.getElementById('guests-modal'); 
+        const guestsResultsContainer = document.getElementById('guests-results'); 
+        const closeCardModalButton = document.getElementById('close-card-modal-button');
+        const cardModalInstruction = document.getElementById('card-modal-instruction');
+        const wrongBetButton = document.getElementById('wrong-bet-button');
+        const stopBetButton = document.getElementById('stop-bet-button');
+        const correctBetButton = document.getElementById('correct-bet-button');
+        
+        // --- Estrutura dos Convidados
+        const GUESTS_INFO = [
+            { name: "João", avatar: "👨🏻‍🎓", bias: 0.70 }, // 70% de chance de acerto (Mais confiável)
+            { name: "Maria", avatar: "👩🏽‍🏫", bias: 0.55 }, // 55% de chance de acerto (Média)
+            { name: "Pedro", avatar: "👨🏻‍💻", bias: 0.40 }  // 40% de chance de acerto (Mais arriscado)
+        ];
+        
+
+        /**
+         * Desativa visualmente um item de ajuda após o uso.
+         * @param {string} itemId - O ID do elemento de ajuda (ex: 'card-help-item').
+         */
+        function disableHelpItem(itemId) {
+            const item = document.getElementById(itemId);
+            item.classList.add('used');
+            item.onclick = () => { 
+                feedbackElement.textContent = `A dica já foi usada. Procure outra estratégia!`;
+            };
+        }
+
+        /**
+         * Reativa visualmente um item de ajuda no início do novo jogo.
+         * @param {string} itemId - O ID do elemento de ajuda (ex: 'card-help-item').
+         * @param {function} enableFn - A função de clique a ser restaurada.
+         */
+        function enableHelpItem(itemId, enableFn) {
+            const item = document.getElementById(itemId);
+            item.classList.remove('used');
+            item.onclick = enableFn;
+        }
+
+        /**
+         * NOVO: Inicia o jogo a partir do modal de início.
+         */
+        function startGame() {
+            startModal.classList.add('hidden');
+            quizContent.classList.remove('hidden');
+            initQuiz();
+        }
+
+        // REMOVIDO: toggleVoice (Função de controle de voz removida)
+
+
+        /**
+         * Converte a pontuação (baseada no nível) para o rótulo da tabela (e.g., "1 MIL").
+         * @param {number} level - O nível de acertos do jogador (0 a 16).
+         * @returns {string} O rótulo da pontuação ("INÍCIO", "1 MIL", "1 MILHÃO", etc.).
+         */
+        function formatPrize(level) {
+            if (level === 0) {
+                return "0"; // Quando o score é INÍCIO, o valor é 0
+            }
+            if (level > PRIZE_TABLE.length) {
+                return PRIZE_TABLE[PRIZE_TABLE.length - 1].label;
+            }
+            // level - 1 é o índice correto para a PRIZE_TABLE (0 a 15)
+            return PRIZE_TABLE[level - 1].label;
+        }
+
+        /**
+         * Atualiza todos os displays de pontuação, prêmio e nível.
+         */
+        function updateScoreDisplays() {
+            // 1. Pontuação Atual (Rotulada)
+            scoreDisplay.textContent = currentLevel === 0 ? "INÍCIO" : formatPrize(currentLevel);
+            
+            // 2. Nível de Acertos
+            currentLevelDisplay.textContent = currentLevel;
+            
+            // 3. Próximo Prêmio (Rotulado)
+            if (currentLevel < PRIZE_TABLE.length) {
+                // O próximo prêmio é o valor do nível atual + 1
+                nextPrizeDisplay.textContent = PRIZE_TABLE[currentLevel].label;
+            } else {
+                nextPrizeDisplay.textContent = 'MÁXIMO!';
+            }
+        }
+
+        /**
+         * Atualiza os botões de Aposta/Parar/Errado para refletir o nível atual.
+         */
+        function updateBetButtons() {
+            let stopPrizeLabel;
+            let correctPrizeLabel;
+
+            // Lógica do botão PARAR (Valor garantido = Nível Atual)
+            if (currentLevel === 0) {
+                 stopPrizeLabel = "0";
+            } else {
+                 // O valor de Parar é o valor garantido do nível atual (currentLevel)
+                 stopPrizeLabel = formatPrize(currentLevel);
+            }
+
+            // Lógica do botão ACERTAR (Próximo prêmio = Próximo Nível)
+            if (currentLevel < PRIZE_TABLE.length) {
+                // O prêmio de acerto é o valor do próximo degrau
+                correctPrizeLabel = PRIZE_TABLE[currentLevel].label;
+            } else {
+                correctPrizeLabel = formatPrize(currentLevel); // Se já estiver no máximo, continua o máximo
+            }
+
+            // Lógica do botão ERRAR (Sempre 0, conforme solicitado)
+            const wrongPrizeLabel = "0"; 
+
+            // Atualiza o texto dos botões
+            wrongBetButton.innerHTML = `${wrongPrizeLabel}<br/>Errado`;
+            stopBetButton.innerHTML = `${stopPrizeLabel}<br/>Parar`;
+            correctBetButton.innerHTML = `${correctPrizeLabel}<br/>Acertar`;
+        }
+
+
+        // --- Funções Auxiliares para TTS (Mantidas, mas sem uso na interface) ---
+        function base64ToArrayBuffer(base64) {
+            const binary_string = window.atob(base64);
+            const len = binary_string.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binary_string.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcm16, sampleRate) {
+            const buffer = new ArrayBuffer(44 + pcm16.length * 2);
+            const view = new DataView(buffer);
+            
+            writeString(view, 0, 'RIFF'); // ChunkID
+            view.setUint32(4, 36 + pcm16.length * 2, true); // ChunkSize
+            writeString(view, 8, 'WAVE'); // Format
+            view.setUint32(12, 'fmt '); // Subchunk1ID
+            view.setUint32(16, 16, true); // Subchunk1Size
+            view.setUint16(20, 1, true); // AudioFormat
+            view.setUint16(22, 1, true); // NumChannels
+            view.setUint32(24, sampleRate, true); // SampleRate
+            view.setUint32(28, sampleRate * 2, true); // ByteRate
+            view.setUint16(32, 2, true); // BlockAlign
+            view.setUint16(34, 16, true); // BitsPerSample
+            writeString(view, 36, 'data'); // Subchunk2ID
+            view.setUint32(40, pcm16.length * 2, true); // Subchunk2Size
+
+            let offset = 44;
+            for (let i = 0; i < pcm16.length; i++, offset += 2) {
+                view.setInt16(offset, pcm16[i], true);
+            }
+
+            return new Blob([view], { type: 'audio/wav' });
+        }
+
+        function writeString(view, offset, string) {
+            for (let i = 0; i < string.length; i++) {
+                view.setUint8(offset + i, string.charCodeAt(i));
+            }
+        }
+
+        // REMOVIDO: narrateQuestion (Função de narração manual e automática removida)
+
+
+        // --- Funções do Timer e Pause ---
+
+        function startTimer() {
+            clearInterval(timer); 
+            // MUDANÇA: Tempo inicial para 60 segundos
+            timeLeft = INITIAL_TIME; 
+            timerDisplay.textContent = timeLeft;
+            timerDisplay.classList.remove('text-red-500');
+
+            timer = setInterval(() => {
+                if (isPaused || isNarrating) return; 
+
+                timeLeft--;
+                timerDisplay.textContent = timeLeft;
+
+                if (timeLeft <= 10) {
+                    timerDisplay.classList.add('text-red-500'); 
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    handleTimeout();
+                }
+            }, 1000);
+        }
+        
+        function handleTimeout() {
+            feedbackElement.textContent = "Tempo esgotado! Clique em Próxima Pergunta.";
+            nextButton.disabled = false;
+            answerOptionsContainer.querySelectorAll('.answer-button').forEach(btn => {
+                btn.onclick = null;
+                btn.classList.add('disabled', 'cursor-not-allowed');
+            });
+            currentLevel = 0; 
+            updateScoreDisplays();
+            updateBetButtons();
+        }
+
+        function togglePause(shouldPause) {
+            isPaused = shouldPause;
+            pauseModal.classList.toggle('hidden', !shouldPause);
+        }
+
+
+        // --- Funções de Ajuda: Cartas (Uso ÚNICO) ---
+
+        function openCardsModal() {
+            if (cardsUsed) {
+                feedbackElement.textContent = "A dica 'Cartas' já foi usada nesta rodada!";
+                return;
+            }
+
+            togglePause(true); 
+            cardsModal.classList.remove('hidden');
+            closeCardModalButton.classList.add('hidden');
+            cardModalInstruction.textContent = "Selecione uma das 4 cartas viradas.";
+            
+            let cardActions = ['1', '2', '3', 'X']; 
+            
+            for (let i = cardActions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [cardActions[i], cardActions[j]] = [cardActions[j], cardActions[i]];
+            }
+
+            cardSelectionContainer.innerHTML = '';
+            cardActions.forEach((action, index) => {
+                const cardWrapper = document.createElement('div');
+                cardWrapper.className = 'card-container';
+                
+                cardWrapper.innerHTML = `
+                    <div id="card-${index}" class="card" data-action="${action}" onclick="selectCard(${index}, '${action}')">
+                        <div class="card-face card-back">?</div> 
+                        <div class="card-face card-front-${action === 'X' ? 'x' : 'eliminar'} card-front-text">
+                            ${action}
+                        </div>
+                    </div>
+                `;
+                cardSelectionContainer.appendChild(cardWrapper);
+            });
+        }
+
+        function selectCard(selectedIndex, action) {
+            cardsUsed = true; 
+            disableHelpItem('card-help-item'); 
+            
+            const selectedCard = document.getElementById(`card-${selectedIndex}`);
+            selectedCard.classList.add('selected'); 
+            
+            cardSelectionContainer.querySelectorAll('.card').forEach((card, index) => {
+                card.onclick = null; 
+                card.classList.add('selected');
+            });
+            
+            cardModalInstruction.textContent = `Ação da Carta: ${action}`;
+
+            setTimeout(() => {
+                if (action !== 'X') {
+                    const numEliminate = parseInt(action); 
+                    eliminateWrongAnswer(numEliminate);
+                    feedbackElement.textContent = `Carta ${action}: ${numEliminate} opção(ões) errada(s) foi/foram eliminada(s)!`;
+                } else {
+                    feedbackElement.textContent = "Carta X: Nada aconteceu. O tempo está correndo!";
+                }
+
+                setTimeout(closeCardsModal, 2000); 
+                
+            }, 600); 
+        }
+
+        function closeCardsModal() {
+            cardsModal.classList.add('hidden');
+            togglePause(false); 
+        }
+
+        function eliminateWrongAnswer(count) {
+            const current = quizData[currentQuestionIndex];
+            const correctIndex = current.correctAnswerIndex;
+            const allButtons = Array.from(answerOptionsContainer.querySelectorAll('.answer-button'));
+            
+            let wrongOptionIndices = [];
+            allButtons.forEach((btn, index) => {
+                if (index !== correctIndex && !btn.classList.contains('disabled')) {
+                    wrongOptionIndices.push(index);
+                }
+            });
+
+            const numToEliminate = Math.min(count, wrongOptionIndices.length);
+
+            for (let i = wrongOptionIndices.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [wrongOptionIndices[i], wrongOptionIndices[j]] = [wrongOptionIndices[j], wrongOptionIndices[i]];
+            }
+            const eliminatedIndices = wrongOptionIndices.slice(0, numToEliminate);
+
+            eliminatedIndices.forEach(index => {
+                const button = allButtons[index];
+                button.classList.add('disabled', 'bg-gray-700', 'text-gray-400', 'shadow-none');
+                button.style.background = 'none'; 
+            });
+        }
+
+
+        // --- Funções de Ajuda: Placas (Uso ÚNICO) ---
+
+        function generatePlateVotes() {
+            const current = quizData[currentQuestionIndex];
+            const correctIndex = current.correctAnswerIndex;
+            const numOptions = current.options.length;
+            const totalVoters = 10;
+            const correctBias = 6; // 60% (6 em 10) de chance de votar na correta
+            
+            let votes = new Array(numOptions).fill(0);
+            
+            // 1. Distribui os votos de viés para a correta
+            votes[correctIndex] = correctBias;
+            
+            // 2. Distribui os votos restantes (10 - correctBias = 4 votos) aleatoriamente
+            let remainingVotes = totalVoters - correctBias;
+
+            for (let i = 0; i < remainingVotes; i++) {
+                // Sorteia um índice (incluindo o correto, mas com menor peso agora)
+                const randomOptionIndex = Math.floor(Math.random() * numOptions);
+                votes[randomOptionIndex]++;
+            }
+            
+            return votes;
+        }
+
+        function openPlatesModal() {
+            if (platesUsed) {
+                feedbackElement.textContent = "A dica 'Placas' já foi usada nesta rodada!";
+                return;
+            }
+            
+            togglePause(true); // Pausa o jogo
+            platesUsed = true; // MARCA COMO USADO
+            disableHelpItem('plates-help-item'); // DESATIVA VISUALMENTE
+            
+            platesModal.classList.remove('hidden');
+            platesResultsContainer.innerHTML = '';
+
+            const current = quizData[currentQuestionIndex];
+            const votes = generatePlateVotes();
+            const totalVoters = 10;
+            
+            current.options.forEach((option, index) => {
+                const letter = optionLetters[index];
+                const voteCount = votes[index];
+                const percentage = (voteCount / totalVoters) * 100;
+                
+                const resultItem = document.createElement('div');
+                resultItem.className = 'flex items-center gap-4 text-gray-800';
+                
+                // Adiciona uma cor diferente para a correta (sem revelar, apenas para estilo)
+                const barColor = index === current.correctAnswerIndex ? 'bg-green-500' : 'bg-yellow-500';
+
+                resultItem.innerHTML = `
+                    <div class="font-bold text-lg w-6">${letter})</div>
+                    <div class="flex-grow">
+                        <div class="vote-bar-container">
+                            <div class="vote-bar ${barColor}" style="width: ${percentage}%"></div>
+                        </div>
+                    </div>
+                    <div class="font-bold text-lg w-16 text-right">${percentage.toFixed(0)}% (${voteCount}/10)</div>
+                `;
+                platesResultsContainer.appendChild(resultItem);
+            });
+            
+            feedbackElement.textContent = "Dica Placas utilizada. Analise os votos!";
+        }
+
+        function closePlatesModal() {
+            platesModal.classList.add('hidden');
+            togglePause(false); // Retorna ao jogo e inicia o timer
+        }
+
+        // --- Funções de Ajuda: Convidados (Uso ÚNICO) ---
+        
+        function chooseGuestAnswer(correctIndex, bias, numOptions) {
+            // Gera um número aleatório entre 0 e 1
+            const random = Math.random();
+            
+            if (random < bias) {
+                // Acerta (com a probabilidade do bias)
+                return correctIndex;
+            } else {
+                // Erra (sorteia aleatoriamente entre todas as opções)
+                let wrongOptions = [];
+                for(let i = 0; i < numOptions; i++) {
+                    if (i !== correctIndex) {
+                        wrongOptions.push(i);
+                    }
+                }
+                // Se a chance de erro for alta, ele escolhe aleatoriamente uma das erradas
+                return wrongOptions[Math.floor(Math.random() * wrongOptions.length)];
+            }
+        }
+
+        function openGuestsModal() {
+            if (guestsUsed) {
+                feedbackElement.textContent = "A dica 'Convidados' já foi usada nesta rodada!";
+                return;
+            }
+            
+            togglePause(true); // Pausa o jogo
+            guestsUsed = true; // MARCA COMO USADO
+            disableHelpItem('guests-help-item'); // DESATIVA VISUALMENTE
+            
+            guestsModal.classList.remove('hidden');
+            guestsResultsContainer.innerHTML = '';
+
+            const current = quizData[currentQuestionIndex];
+            const correctIndex = current.correctAnswerIndex;
+            const numOptions = current.options.length;
+            
+            GUESTS_INFO.forEach(guest => {
+                const chosenIndex = chooseGuestAnswer(correctIndex, guest.bias, numOptions);
+                const chosenLetter = optionLetters[chosenIndex];
+                
+                const guestCard = document.createElement('div');
+                guestCard.className = 'guest-card w-1/3 text-black flex flex-col items-center justify-center';
+                
+                // MUDANÇA AQUI: Remove a linha de Prob. Acerto
+                guestCard.innerHTML = `
+                    <div class="guest-avatar">${guest.avatar}</div>
+                    <div class="font-bold text-lg text-white mb-2">${guest.name}</div>
+                    <div class="guest-opinion">${chosenLetter}</div>
+                `;
+                guestsResultsContainer.appendChild(guestCard);
+            });
+            
+            feedbackElement.textContent = "Opinião dos Convidados recebida. Analise as respostas!";
+        }
+
+        function closeGuestsModal() {
+            guestsModal.classList.add('hidden');
+            togglePause(false); // Retorna ao jogo e inicia o timer
+        }
+
+        // --- Funções do Quiz ---
+
+        function restartGame() {
+            // Reseta todas as variáveis de estado
+            currentQuestionIndex = 0;
+            score = 0;
+            currentLevel = 0;
+            cardsUsed = false; 
+            platesUsed = false; 
+            guestsUsed = false;
+            
+            // Reativa visualmente as dicas
+            enableHelpItem('card-help-item', openCardsModal);
+            enableHelpItem('plates-help-item', openPlatesModal);
+            enableHelpItem('guests-help-item', openGuestsModal);
+
+            // Inicia o jogo novamente
+            initQuiz();
+        }
+
+        function initQuiz() {
+            if (quizData.length === 0) {
+                questionBox.innerHTML = "Quiz indisponível. Por favor, adicione perguntas.";
+                return;
+            }
+            updateScoreDisplays(); // Inicializa o placar
+            updateBetButtons();    // Inicializa os botões de aposta
+            displayQuestion();
+            // Verifica o estado inicial das dicas
+            checkHelpItemsStatus(); 
+        }
+
+
+        function checkHelpItemsStatus() {
+            if (cardsUsed) {
+                disableHelpItem('card-help-item');
+            } else {
+                enableHelpItem('card-help-item', openCardsModal);
+            }
+            if (platesUsed) {
+                disableHelpItem('plates-help-item');
+            } else {
+                enableHelpItem('plates-help-item', openPlatesModal);
+            }
+            if (guestsUsed) {
+                disableHelpItem('guests-help-item');
+            } else {
+                enableHelpItem('guests-help-item', openGuestsModal);
+            }
+        }
+
+
+        function displayQuestion() {
+            answerOptionsContainer.innerHTML = '';
+            feedbackElement.textContent = '';
+            nextButton.disabled = true;
+            nextButton.style.display = 'inline-block';
+            restartButton.classList.add('hidden'); // Esconde o botão de restart
+            
+            // REMOVIDO: Desativação do botão de narração
+            
+            // Garante que as funções de clique estejam corretas
+            checkHelpItemsStatus();
+
+            if (currentQuestionIndex >= totalQuestions) {
+                showFinalScore();
+                return;
+            }
+            
+            isPaused = false;
+            isNarrating = false;
+            startTimer(); 
+            // Os botões de aposta são atualizados no início da questão para mostrar o que está em jogo
+            updateBetButtons(); 
+
+            const current = quizData[currentQuestionIndex];
+            
+            // Aplica a letra maiúscula no primeiro caractere da pergunta
+            let formattedQuestion = current.question;
+            if (formattedQuestion.length > 0) {
+                formattedQuestion = formattedQuestion.charAt(0).toUpperCase() + formattedQuestion.slice(1);
+            }
+            
+            questionBox.innerHTML = `${currentQuestionIndex + 1}. ${formattedQuestion}`;
+
+            current.options.forEach((option, index) => {
+                const letter = optionLetters[index];
+                const button = document.createElement('button');
+                
+                // MUDANÇA: Aplica a letra maiúscula no primeiro caractere de CADA OPÇÃO
+                let formattedOption = option;
+                if (formattedOption.length > 0) {
+                    formattedOption = formattedOption.charAt(0).toUpperCase() + formattedOption.slice(1);
+                }
+
+                button.className = `answer-button text-white text-lg md:text-xl font-bold p-3 md:p-4 rounded-lg text-left flex items-center shadow-md`;
+                button.dataset.index = index;
+                button.onclick = () => handleAnswer(index, button);
+
+                button.innerHTML = `
+                    <span class="text-3xl font-extrabold w-8 text-center mr-4">${letter})</span>
+                    <span class="flex-grow">${formattedOption}</span>
+                `;
+
+                answerOptionsContainer.appendChild(button);
+            });
+            
+            // REMOVIDO: Chamada de narração automática
+        }
+
+        function handleAnswer(selectedIndex, selectedButton) {
+            clearInterval(timer); 
+            
+            const current = quizData[currentQuestionIndex];
+            const isCorrect = selectedIndex === current.correctAnswerIndex;
+            const allButtons = answerOptionsContainer.querySelectorAll('.answer-button');
+
+            allButtons.forEach(btn => {
+                btn.onclick = null; 
+                btn.classList.add('disabled', 'cursor-not-allowed');
+                btn.classList.remove('hover:translate-y-[-2px]', 'hover:shadow-xl'); 
+            });
+
+            if (isCorrect) {
+                selectedButton.classList.remove('disabled'); 
+                selectedButton.classList.add('correct');
+                feedbackElement.textContent = "Certo! Parabéns!";
+                
+                // LÓGICA DE PONTUAÇÃO
+                if (currentLevel < PRIZE_TABLE.length) {
+                    // O score acumulado é o valor do nível atual (que é garantido ao acertar)
+                    score = PRIZE_TABLE[currentLevel].value; 
+                    currentLevel++; // Avança para o próximo nível/acerto
+                } else {
+                    // Já alcançou o valor máximo (1 MILHÃO)
+                    score = PRIZE_TABLE[PRIZE_TABLE.length - 1].value; 
+                }
+                
+            } else {
+                selectedButton.classList.add('incorrect');
+                feedbackElement.textContent = "Errado. Tente a próxima!";
+                
+                // LÓGICA DE QUEDA DE NÍVEL: O score volta para o valor 0 (sem acertos garantidos)
+                score = 0; 
+                currentLevel = 0; // Se errar, volta para o nível 0 (INÍCIO)
+                
+                const correctButton = allButtons[current.correctAnswerIndex];
+                correctButton.classList.add('correct');
+                correctButton.classList.remove('disabled');
+            }
+
+            // 3. Atualiza os displays e ativa o botão "Próxima Pergunta"
+            updateScoreDisplays();
+            updateBetButtons(); // Atualiza os botões de aposta após o resultado
+            nextButton.disabled = false;
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            displayQuestion();
+        }
+
+        function showFinalScore() {
+            clearInterval(timer);
+            pauseModal.classList.add('hidden'); 
+            
+            // O score final é o valor garantido, que é o valor do nível atual (currentLevel)
+            const finalScoreMessage = currentLevel === 0 ? "0" : formatPrize(currentLevel); 
+
+            questionBox.textContent = "Fim do Quiz!";
+            answerOptionsContainer.innerHTML = `
+                <div class="text-center text-white text-3xl md:text-4xl p-10 bg-gray-700 rounded-lg shadow-inner">
+                    Você completou todas as perguntas. Sua pontuação final é: 
+                    <span class="text-yellow-400 font-extrabold">${finalScoreMessage}</span>!
+                </div>
+            `;
+            feedbackElement.textContent = "Obrigado por jogar!";
+            nextButton.style.display = 'none'; 
+            restartButton.classList.remove('hidden'); // Exibe o botão de restart
+        }
+
+        // Event Listeners
+        nextButton.addEventListener('click', nextQuestion);
+        
+        // Inicializa o jogo: Apenas mostra a tela de início
+        window.onload = () => {
+             // Oculta o conteúdo do quiz e mostra o modal de início
+             quizContent.classList.add('hidden');
+             startModal.classList.remove('hidden');
+        };
+
+    </script>
+</body>
+</html>
